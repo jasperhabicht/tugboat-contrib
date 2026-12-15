@@ -25,27 +25,35 @@
     author  = {Jasper Habicht},
     url     = {https://ctan.org/pkg/hawkdraw},
     urldate = {2026-12-13},
-    version = {0.12.1},
+    version = {0.12.1}
 }
 @ctan{pgf,
     title   = {{PGF}},
     author  = {Till Tantau},
     url     = {https://ctan.org/pkg/pgf},
     urldate = {2026-12-13},
-    version = {3.1.12},
+    version = {3.1.12}
 }
 @ctan{pst-slpe,
     title   = {{PST-slpe}},
     author  = {Martin Giese and Herbert Voß},
     url     = {https://ctan.org/pkg/pst-slpe},
     urldate = {2026-12-13},
-    version = {1.31},
+    version = {1.31}
 }
 @misc{dvipdfmx-manual,
     title   = {{The Dvipdfmx user manual}},
     author  = {{The Dvipdfmx project team}},
     year    = {2026},
-    url     = {https://mirrors.ctan.org/systems/doc/dvipdfmx/dvipdfmx.pdf}
+    url     = {https://mirrors.ctan.org/systems/doc/dvipdfmx/dvipdfmx.pdf},
+    urldate = {2026-12-13}
+}
+@misc{luatex-manual,
+    title   = {{\LuaTeX{} Reference Manual}},
+    author  = {{\LuaTeX{} development team}},
+    year    = {2025},
+    url     = {https://mirrors.ctan.org/systems/doc/luatex/luatex.pdf},
+    urldate = {2026-12-13}
 }
 @misc{iso32000-2008,
     title   = {{Document Management -- Portable Document Format -- Part 1: PDF
@@ -53,7 +61,8 @@
     author  = {{Adobe Systems Inc.}},
     year    = {2008},
     url     = {https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/
-            PDF32000_2008.pdf}
+            PDF32000_2008.pdf},
+    urldate = {2026-12-13}
 }
 \end{filecontents}
 
@@ -299,7 +308,8 @@ complex shadings using a relatively simple description.
             -- (0pt,0pt) !
     }
 \end{hawkdraw}
-\caption{Construction of a Coons patch with a triangular shape with a curved outer edge.}
+\caption{Construction of a Coons patch with a triangular shape with a curved 
+outer edge.}
 \label{fig:coons-triangular-path}
 \end{figure}
 
@@ -455,19 +465,30 @@ But as engines such as \pdfLaTeX{} compress the objects, they add another
 \tbcode{/Filter} entry to the attributes to describe the compression method. 
 This breaks the \PDF{} because only one such entry is allowed per object.
 
+While \pdfLaTeX{} supports arbitrary 8-bit input and output directly, \XeTeX{} 
+and \LuaTeX{} internally store all character tokens as Unicode code points. 
+This is a problem here, because there is no sensible way to express certain 
+byte combinations such as \tbcode{0x80 0x80} or \tbcode{0xFF 0x00} which are 
+invalid in \acro{UTF}-8. The fact that we can use a hex-encoding for 
+\DVIPDFMx{} lets us circumvent this problem for \XeLaTeX{}. For \LuaLaTeX{} 
+however we need to make use of the fact that the first 255 characters after 
+\tbcode{U+10FFFF} (the maximum Unicode code point) are mapped to the 8-bit 
+characters \tbcode{0x00} to \tbcode{0xFF} in the output (as documented on 
+page~22 of \cite{luatex-manual}).
+
 Eventually, I used three different approaches all of which convert the relevant 
 integers to the required stream format:
 \begin{itemize}
-\item For \XeLaTeX{} (i.\,e.\ \DVIPDFMx{}), I converted the integers to the 
-    relevant hex-encoding via the command \cs{int\_format:nn} with 
-    \tbcode{0>2X} as format specification.
-\item For \pdfLaTeX{}, I could directly generate the binary stream making use 
-    of \cs{char\_generate:nn} to create the bytes.
-\item For \LuaLaTeX{}, using \cs{char\_generate:nn} did not work because the 
-    function failed to process the required values, but I could use the Lua 
-    expression \texttt{token\_new(0x110000 + scan\_int(), 12)} to 
-    directly generate the binary stream (in the expression, 
-    \tbcode{scan\_int()} represents the integer input).
+\item For \XeLaTeX{} (i.\,e.\ \DVIPDFMx{}), it is sufficient to cpnvert the
+    integers to the relevant hex-encoding via the command \cs{int\_format:nn} 
+    with \tbcode{0>2X} as format specification.
+\item For \pdfLaTeX{}, it is possible to directly generate the binary stream 
+    making use of the command \cs{char\_generate:nn} to create the bytes.
+\item For \LuaLaTeX{}, using \cs{char\_generate:nn} it is possible to apply the 
+    above mentioned trick using the Lua expression 
+    \texttt{token\_new(0x110000 + scan\_int(), 12)} to generate the binary 
+    stream (in the expression, \tbcode{scan\_int()} represents the integer 
+    input).
 \end{itemize}
 
 \section{The final results}
