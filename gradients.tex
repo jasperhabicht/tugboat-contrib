@@ -1,0 +1,535 @@
+% $Date: 2024/06/04 17:45:48 $
+% This template file is public domain.
+%
+% TUGboat class documentation is at:
+%   texdoc tugboat
+% or
+%   https://texdoc.org/serve/tugboat/0
+% or
+%   https://mirrors.ctan.org/macros/latex/contrib/tugboat/ltubguid.pdf
+\DocumentMetadata{}
+
+\documentclass{ltugboat}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\def\url{\tburl}
+
+\usepackage{hawkdraw}
+
+\begin{filecontents}{gradients.bib}
+@ctan{hawkdraw,
+    title   = {{hawkdraw}},
+    author  = {Jasper Habicht},
+    url     = {https://ctan.org/pkg/hawkdraw},
+    urldate = {2026-12-13},
+    version = {0.12.1},
+}
+@ctan{pgf,
+    title   = {{PGF}},
+    author  = {Till Tantau},
+    url     = {https://ctan.org/pkg/pgf},
+    urldate = {2026-12-13},
+    version = {3.1.12},
+}
+@ctan{pst-slpe,
+    title   = {{PST-slpe}},
+    author  = {Martin Giese and Herbert Voß},
+    url     = {https://ctan.org/pkg/pst-slpe},
+    urldate = {2026-12-13},
+    version = {1.31},
+}
+@misc{dvipdfmx-manual,
+    title   = {{The Dvipdfmx user manual}},
+    author  = {{The Dvipdfmx project team}},
+    year    = {2026},
+    url     = {https://mirrors.ctan.org/systems/doc/dvipdfmx/dvipdfmx.pdf}
+}
+@misc{iso32000-2008,
+    title   = {{Document Management -- Portable Document Format -- Part 1: PDF
+            1.7 [ISO 32000-1:2008]}},
+    author  = {{Adobe Systems Inc.}},
+    year    = {2008},
+    url     = {https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/
+            PDF32000_2008.pdf}
+}
+\end{filecontents}
+
+\title{Using Coons patch meshes to create conic gradients in \PDF{}s}
+
+% repeat info for each author; comment out items that don't apply.
+\author{Jasper Habicht}
+\address{Cologne, Germany}
+\netaddress{mail (at) jasperhabicht dot de}
+\ORCID{0000-0003-0911-3442}
+
+% Please state if you'd like to receive a physical copy of the TUGboat
+% issue or if electronic access suffices.  If you want a physical issue,
+% please include the mailing address we should use, as a comment if
+% you prefer it not be printed.
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This contribution presents the ideas and challenges in implementing conic 
+gradients using \PDF{} type~6 (Coons patch mesh) shadings. 
+The text discusses the geometric principles behind the approach as well as the 
+technical challenges of generating valid binary streams in \TeX{} with 
+different compilation engines.
+\end{abstract}
+
+\section{The motivation}
+
+\begin{figure}\centering
+\begin{hawkdraw}
+    \path[
+        shading={conic},
+        shading colors={black, white}
+    ]{
+        (0pt,0pt) circle[radius={30pt}]
+    }
+    \path[
+        shading={conic},
+        shading colors={black, white},
+        shading type={stroke},
+        line width={10pt}
+    ]{
+        (80pt,0pt) circle[radius={30pt}]
+    }
+\end{hawkdraw}
+\caption{A conic gradient from black to white applied to the fill and to the 
+stroke of a circle.}
+\label{fig:conic-gradients}
+\end{figure}
+
+My motivation was to be able to provide a simple interface for a \LaTeX{} user 
+to produce conic gradients, i.\,e.\ color transitions rotated around a center 
+point, by just providing a set of colors from which the gradient would then be 
+generated. 
+Figure~\ref{fig:conic-gradients} shows a conic gradient that is applied to the 
+fill and to the stroke of a circle. 
+I wondered how complicated it would be to provide an interface for drawing 
+conic gradients based on the commands offered by \LaTeX3 including the current 
+implementation of the \tbcode{l3draw} module.
+
+Within the \LaTeX3 universe, the \tbcode{l3draw} module, currently still in an 
+experimental stage, aims to provide basic drawing commands similar to \PGF{} 
+\cite{pgf} which is the basis upon which \TikZ{} builds its interface which is 
+widely used to create vector graphics. 
+Maybe in the future, \tbcode{l3draw} will also provide support for creating 
+gradients. 
+I created the \tbcode{hawkdraw} package \cite{hawkdraw} that builds on the 
+basic commands offered by \tbcode{l3draw} and provides an interface to the 
+\LaTeX{} user to draw graphics. 
+It was in this context that I wanted to implement a function to generate conic 
+gradients, preferably, of course, using \LaTeX3 commands.
+
+I first looked around for existing solutions. 
+\PGF{} allows to draw linear and radial gradients as well as a small 
+set of specialized shadings such as color wheels. 
+It does not, however, allow to easily create conic gradients. 
+Although \PGF{} does not support applying patterns or shadings to strokes, the 
+package has provided valuable insights into creating linear and radial 
+gradients. 
+The \tbcode{pst-slpe} package \cite{pst-slpe} offers a solution to create conic 
+gradients to be used with \PSTricks{} and implemented with \PS{} code 
+describing the gradient. 
+This could have been a solution for me as well, but since linear and radial 
+gradients can be directly defined in the \PDF{}, I wondered whether something 
+similar would not also be possible for conic gradients.
+
+The \PDF{} specification \cite{iso32000-2008} defines various types of 
+shadings, simpler ones like linear gradients (type~2 shadings) and radial 
+gradients (type~3 shadings), but also more complicated ones such as 
+function-based shadings (type~1 shadings) or shadings comprised of patch 
+meshes. 
+How these are defined exactly is described in the reference for the \PDF{} 
+standard. 
+The \PDF{} standard further specifies that shadings can be applied to the fill 
+or to the stroke of a path. 
+It is possible to use the special \tbcode{sh} operator to fill a path, but to 
+apply a shading to a stroke, a shading needs to be defined as a pattern. 
+A pattern can be used as a special color that can be applied to the stroke of a 
+path, but it can also be applied to the fill of a path.
+
+\section{The initial idea}
+
+I thought about using one of the meshes defined in the \PDF{} standard to 
+create a conic gradient, because this seemed easier than using a function-based 
+approach. 
+The \PDF{} specification offers the following meshes to define shadings (type~4 
+to 7 shadings respectively):
+\begin{itemize}
+\item free form Gouraud-shaded triangle meshes,
+\item lattice form Gouraud-shaded triangle meshes,
+\item Coons patch meshes,
+\item tensor-product patch meshes.
+\end{itemize}
+
+\begin{figure}\centering
+\begin{hawkdraw}[line join={round}]
+    \stroke{
+        map[list={0,30,60}]{
+            (0pt,0pt) -- (30pt>#1)
+                arc[angle start={#1}, angle end={#1+30}, radius={30pt}]
+                -- (0pt,0pt) !
+        }
+    }
+    \stroke[shift={(5pt>105)}, rotate={5}]{
+        (0pt,0pt) -- (30pt>90)
+            arc[angle start={90}, angle end={120}, radius={30pt}]
+            -- (0pt,0pt) !
+    }
+    \stroke[arrow end]{
+        (40pt>0)
+        arc[angle start={0}, angle end={120}, radius={40pt}]
+    }
+    \fill{
+        map[end={3}]{
+            (40pt>{(120+#1*10)}) circle[radius={0.75pt}]
+        }
+    }
+\end{hawkdraw}
+\caption{Constructing a conic gradient using a patch mesh.}
+\label{fig:conic-mesh}
+\end{figure}
+
+In general, a mesh is a type of tiling that consists of geometric shapes 
+filling a larger area. 
+The tiles that make up a mesh are called patches and they can have different 
+shapes. 
+I had the idea that we can create a conic gradient using a mesh by arranging 
+multiple triangular shaped patches like pieces of a pie forming a circle (or a 
+part thereof). 
+Assigning the relevant colors to the corners of the patches, we should end up 
+with a smooth conic gradient. 
+Figure~\ref{fig:conic-mesh} shows the idea of the construction. 
+Of course, such a conic gradient would need at least two and preferably four or 
+more such patches, otherwise we would not end up with a filled area if we want 
+to cover 360 degrees. 
+Therefore we would need to calculate some of the colors between the start and 
+end points of the gradient. 
+Luckily, the \tbcode{l3color} module offers a simple interface for this.
+
+\begin{figure}\centering
+\begin{hawkdraw}[line join={round}]
+    \fill{
+        map[list={
+            {0pt,0pt},
+            {60pt,0pt},
+            {0pt,35pt},
+            {60pt,35pt},
+            {20pt,5pt},
+            {40pt,-5pt},
+            {65pt,15pt},
+            {55pt,20pt},
+            {40pt,30pt},
+            {20pt,40pt},
+            {-5pt,20pt},
+            {5pt,15pt}
+        }]{
+            (#1) circle[radius={1.25pt}]
+        }
+    }
+    \stroke[dash pattern={2pt}]{
+        (0pt,0pt) -- (20pt,5pt)
+        (60pt,0pt) -- (40pt,-5pt)
+        (60pt,0pt) -- (65pt,15pt)
+        (60pt,35pt) -- (55pt,20pt)
+        (60pt,35pt) -- (40pt,30pt)
+        (0pt,35pt) -- (20pt,40pt)
+        (0pt,35pt) -- (-5pt,20pt)
+        (0pt,0pt) -- (5pt,15pt)
+    }
+    \stroke{
+        (0pt,0pt) .. (20pt,5pt) & (40pt,-5pt) .. (60pt,0pt)
+            .. (65pt,15pt) & (55pt,20pt) .. (60pt,35pt)
+            .. (40pt,30pt) & (20pt,40pt) .. (0pt,35pt)
+            .. (-5pt,20pt) & (5pt,15pt) .. (0pt,0pt) !
+    }
+\end{hawkdraw}
+\caption{Construction of a Coons patch.}
+\label{fig:coons-patch}
+\end{figure}
+
+Using a mesh with triangle patches, we would not be able to add a curve to the 
+outer edge in order to generate a circular result. 
+But we can do this using Coons patches which we define so that they become 
+triangular. 
+Coons patches are essentially rectangles whose four edges are described as 
+cubic Bézier curves. 
+A cubic Bézier curve is a path that is described by four points, two of which 
+are control points that describe the curviness of the path and the other two 
+describe where the path starts and ends. 
+Figure~\ref{fig:coons-patch} shows the construction of a Coons patch.
+
+Type~6 shadings as defined by the \PDF{} specification make use of such Coons 
+patches by combining them to a mesh by joining them at their edges and 
+assigning a color to each of the four corners of every patch. 
+By interpolating the colors between the corners, areas can be filled with very 
+complex shadings using a relatively simple description.
+
+\begin{figure}\centering
+\begin{hawkdraw}[line join={round}]
+    \path{
+        (\getpoint{60pt>40}+\getpoint{15pt>-50})
+            point {x}
+    }
+    \fill{
+        map[list={
+            {0pt,0pt},
+            {60pt,0pt},
+            {60pt>40},
+            {60pt,15pt},
+            {x}
+        }]{
+            (#1) circle[radius={1.25pt}]
+        }
+    }
+    \stroke[dash pattern={2pt}]{
+        (60pt,0pt) -- (60pt,15pt)
+        (60pt>40) -- (x)
+    }
+    \stroke{
+        (0pt,0pt) -- (60pt,0pt)
+            .. (60pt,15pt) & (x) .. (60pt>40)
+            -- (0pt,0pt) !
+    }
+\end{hawkdraw}
+\caption{Construction of a Coons patch with a triangular shape with a curved outer edge.}
+\label{fig:coons-triangular-path}
+\end{figure}
+
+From the basic construction logic of a Coons patch it is easy to create 
+triangles with a curved outer edge. 
+We just need to set one of the edges to have zero length to get a triangle. 
+The outer curve can then be specified as a Bézier curve using the relevant 
+control points. 
+All other control points are not necessary and can be set equal to the relevant 
+corner coordinate. 
+Figure~\ref{fig:coons-triangular-path} shows a Coons patch in the resulting 
+shape.
+
+\section{The specifics of shadings in \PDF{}}
+
+In the \PDF{}, shadings are stored as \PDF{} objects. 
+Typically these objects are added (as reference) to the relevant page resources 
+as a pattern which can then be used as a special color to be applied to a path 
+(as fill or stroke color).
+
+\PDF{} objects that define type~2 or type~3 shadings do not require a contents 
+stream and the shading is defined only via the attributes of the object. 
+Typically, one would define a function describing the color transition between 
+two colors. 
+This function is then used in the \PDF{} object describing the shading either 
+directly or, if the shading is more complex and requires multiple transitions 
+(e.\,g.\ if it contains more than two colors), inside another wrapper function 
+that combines multiple single functions. 
+For example, a \PDF{} object describing a linear gradient of which the color 
+transition from black to white starts at 25 percent and ends at 75 percent 
+would look like this:
+\begin{verbatim}
+1 0 obj
+<<
+  /ShadingType 2
+  /ColorSpace /DeviceRGB
+  /Domain [0.0 100.0]
+  /Coords [0.0 0.0 0.0 100.0]
+  /Extend [false false]
+  /Function <<
+    /FunctionType 3
+    /Domain [0.0 100.0]
+    /Functions [
+      <<
+        /FunctionType 2
+        /Domain [0.0 100.0]
+        /C0 [0.0 0.0 0.0]
+        /C1 [0.0 0.0 0.0]
+        /N 1
+      >>
+      <<
+        /FunctionType 2
+        /Domain [0.0 100.0]
+        /C0 [0.0 0.0 0.0]
+        /C1 [1.0 1.0 1.0]
+        /N 1
+      >>
+      <<
+        /FunctionType 2
+        /Domain [0.0 100.0]
+        /C0 [1.0 1.0 1.0]
+        /C1 [1.0 1.0 1.0]
+        /N 1
+      >>
+    ]
+    /Bounds [25 75]
+    /Encode [0 1 0 1 0 1]
+  >>
+>>
+endobj
+\end{verbatim}
+
+Such a \PDF{} object without a stream is easy to construct with \LaTeX3 and 
+even objects whose stream contains \PS{} definitions or other code can easily 
+be constructed using \LaTeX3 functions for the most widely used compilation 
+engines. 
+It is, however, considerably more challenging to construct \PDF{} objects that 
+describe mesh-based shadings whose patch data cannot be defined by the object 
+attributes alone.
+
+\section{The technical challenges}
+
+\PDF{} objects that define type~6 shadings use a binary stream to store the 
+definition of the Coons patch mesh. 
+In the stream of such a \PDF{} object, each patch is defined by a specific 
+number of bytes which represent one flag that tells at which side the patch 
+is attached to the previous one (or that it is not attached at all), twelve 
+coordinates (for the corners and the control points, consisting of an $x$ and a 
+$y$ component each) as well as four colors (for the four corners, consisting of
+one, three or four values each, depending on whether the color space is 
+grayscale, \acro{RGB} or \acro{CMYK}). 
+The bytes for the flag, the coordinates and the color components are just 
+concatenated resulting in the said stream. 
+The number of bytes for the flag, for the coordinates and for the color 
+components is defined in the attributes of the \PDF{} objects. 
+A \PDF{} object describing such a shading would look like this (with a more 
+reasonable value for \tbcode{/Length} that actually fits to the length of the 
+stream):
+\begin{verbatim}
+1 0 obj
+<<
+  /ShadingType 6
+  /ColorSpace /DeviceRGB
+  /BitsPerCoordinate 16
+  /BitsPerComponent 8
+  /BitsPerFlag 2
+  /Decode [0 100 0 100 0 1 0 1 0 1]
+  /Length 0
+>>
+stream
+...
+endstream
+endobj
+\end{verbatim}
+
+In this example, the stream would start with two bits for the flag of the first 
+patch. 
+Then follow twelve times 16 bits to describe the coordinates and control points 
+of the patch. 
+Then follow four times 24 bits to describe the colors at the four corners of 
+the patch (three times eight bits for each color expressed in \acro{RGB}). 
+Then, the relevant bytes for the next patch follow. 
+We can make use of the functionality provided by the \tbcode{l3color} module to 
+retrieve a suitable representations of the colors.
+
+If the flag is not zero (meaning that the patch is attached to the previous 
+one), the following bytes omit the data describing the edges and colors already 
+defined by the adjacent patch. 
+But to make things easier to implement during my experiments, I decided to set 
+the flag of all patches to zero. 
+Although this increases the length of the stream, I found it difficult to get 
+the order of the remaining coordinates of adjacent patches right in every case 
+as the direction of the path needs to be reversed for adjacent patches. 
+Since the resulting shading does not consist of too many patches, I think that 
+defining the patches with all their coordinates does not do much harm.
+
+The real challenge was the generation of the binary stream via \TeX{}. 
+When I started experimenting, there existed no \LaTeX3 interface to easily 
+construct binary streams from within \TeX{}. 
+A complication is that the different compilation engines make use of specific 
+mechanisms to embed binary streams in \PDF{}s which require different 
+approaches.
+
+My first idea was to use a hex-encoded stream, which is supported by the \PDF{} 
+specification in general. 
+Also, \DVIPDFMx{} expects the stream to be input hex-encoded and automatically 
+converts it to a binary stream (see the example on page~22 in 
+\cite{dvipdfmx-manual}). 
+However, this approach fails with other engines, because a stream hex-encoded 
+in the final \PDF{} requires the entry \texttt{/Filter /ASCIIHexEncode} as 
+attribute to the \PDF{} object. 
+But as engines such as \pdfLaTeX{} compress the objects, they add another 
+\tbcode{/Filter} entry to the attributes to describe the compression method. 
+This breaks the \PDF{} because only one such entry is allowed per object.
+
+Eventually, I used three different approaches all of which convert the relevant 
+integers to the required stream format:
+\begin{itemize}
+\item For \XeLaTeX{} (i.\,e.\ \DVIPDFMx{}), I converted the integers to the 
+    relevant hex-encoding via the command \cs{int\_format:nn} with 
+    \tbcode{0>2X} as format specification.
+\item For \pdfLaTeX{}, I could directly generate the binary stream making use 
+    of \cs{char\_generate:nn} to create the bytes.
+\item For \LuaLaTeX{}, using \cs{char\_generate:nn} did not work because the 
+    function failed to process the required values, but I could use the Lua 
+    expression \texttt{token\_new(0x110000 + scan\_int(), 12)} to 
+    directly generate the binary stream (in the expression, 
+    \tbcode{scan\_int()} represents the integer input).
+\end{itemize}
+
+\section{The final results}
+
+The final challenge was to position the generated shading (defined as pattern 
+in order to be able to apply it not only to the path fill, but also to the path 
+stroke) so that it exactly fits the relevant path to which it should be 
+applied. 
+A pattern is always positioned absolutely on the page, so I needed to get the 
+(absolute) current position of the path and then reapply the current 
+transformation and shift in order to have the correct size and position of the 
+shading. 
+And again, variation in the different engines regarding the values of a 
+position on the page needed to be taken into account.
+
+A working implementation to generate conic gradients using the mechanism as 
+described in this contribution can be found in the current version of the 
+\tbcode{hawkdraw} package \cite{hawkdraw}. 
+Using this package, the drawing in Figure~\ref{fig:conic-gradients} can be 
+typeset using the following code:
+\begin{verbatim}
+\begin{hawkdraw}
+    \path[
+        shading={conic},
+        shading colors={black, white}
+    ]{
+        (0pt,0pt) circle[radius={30pt}]
+    }
+    \path[
+        shading={conic},
+        shading colors={black, white},
+        shading type={stroke},
+        line width={10pt}
+    ]{
+        (80pt,0pt) circle[radius={30pt}]
+    }
+\end{hawkdraw}
+\end{verbatim}
+
+Once I was sure that my experiments regarding the generation of binary streams 
+for \PDF{} objects was correct, I suggested adding this mechanism to the 
+\LaTeX3 kernel. 
+My proposal was to add to the existing command \cs{pdf\_object\_write:nnn} the 
+functionality to write \PDF{} objects with binary streams, using the new type 
+specification \tbcode{bstream}. 
+My suggestion was accepted and those who are interested in how exactly the 
+implementation looks may want to inspect the mechanism in the current \LaTeX3 
+kernel.
+
+All my experiments with Coons patch meshes and binary streams would probably 
+have come to nothing had it not been for the encouragement and support of the 
+\TeX{} community. 
+I would like to express my thanks to all those people who helped me investigate 
+the related subjects. 
+I am especially grateful to Joseph Wright who maintains the \tbcode{l3draw} 
+module and helped me improve my contribution to the \LaTeX3 kernel. 
+I also would like to thank Max Chernoff who came up with a working solution for 
+generating a binary stream with \LuaLaTeX{}.
+
+\bibliographystyle{tugboat}
+\bibliography{gradients}  
+
+\makesignature
+
+\end{document}
