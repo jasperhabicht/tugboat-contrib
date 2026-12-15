@@ -19,13 +19,56 @@
 
 \usepackage{hawkdraw}
 
+% if you don't want color in the paper, please use these default settings:
+\hawkdrawsetcolor{stop-a}{named}{black}
+\hawkdrawsetcolor{stop-b}{named}{white}
+\hawkdrawsetcolor{intermediate-a}{named}{black!60}
+\hawkdrawsetcolor{intermediate-b}{named}{black!15}
+\hawkdrawsetcolor{intermediate-c}{named}{white}
+
+\hawkdrawset{
+    style set={
+        helper={
+            dash pattern={2pt}
+        },
+        control={
+            color fill={black}
+        }
+    }
+}
+% ===
+
+\iffalse
+% if you want color in the paper, I suggest using the following overwrites,
+% but in the code example on the last page, the colors should then be changed
+% to `blue, red`.
+\hawkdrawsetcolor{stop-a}{named}{blue}
+\hawkdrawsetcolor{stop-b}{named}{red}
+\hawkdrawsetcolor{intermediate-a}{named}{stop-a}
+\hawkdrawsetcolor{intermediate-b}{named}{stop-a!40!stop-b}
+\hawkdrawsetcolor{intermediate-c}{named}{stop-a!20!stop-b}
+
+\hawkdrawset{
+    style set={
+        helper={
+            dash pattern={},
+            color stroke={stop-b!50}
+        },
+        control={
+            color fill={stop-a}
+        }
+    }
+}
+% ===
+\fi
+
 \begin{filecontents}{gradients.bib}
 @ctan{hawkdraw,
     title   = {{hawkdraw}},
     author  = {Jasper Habicht},
     url     = {https://ctan.org/pkg/hawkdraw},
     urldate = {2026-12-13},
-    version = {0.12.1}
+    version = {0.12.2}
 }
 @ctan{pgf,
     title   = {{PGF}},
@@ -96,13 +139,13 @@ different compilation engines.
 \begin{hawkdraw}
     \path[
         shading={conic},
-        shading colors={black, white}
+        shading colors={stop-a, stop-b}
     ]{
         (0pt,0pt) circle[radius={30pt}]
     }
     \path[
         shading={conic},
-        shading colors={black, white},
+        shading colors={stop-a, stop-b},
         shading type={stroke},
         line width={10pt}
     ]{
@@ -180,6 +223,20 @@ to 7 shadings respectively):
 
 \begin{figure}\centering
 \begin{hawkdraw}[line join={round}]
+    \stroke[color stroke={black!25}]{
+        map[start={90}, step={30}, end={330}]{
+            (0pt,0pt) -- (30pt>#1)
+                arc[angle start={#1}, angle end={#1+30}, radius={30pt}]
+                -- (0pt,0pt) !
+        }
+    }
+    \path[
+        shading={conic},
+        shading colors={intermediate-a, intermediate-b},
+        shading angle delta={90}
+    ]{
+        (0pt,0pt) circle[radius={30pt}]
+    }
     \stroke{
         map[list={0,30,60}]{
             (0pt,0pt) -- (30pt>#1)
@@ -187,11 +244,23 @@ to 7 shadings respectively):
                 -- (0pt,0pt) !
         }
     }
-    \stroke[shift={(5pt>105)}, rotate={5}]{
-        (0pt,0pt) -- (30pt>90)
-            arc[angle start={90}, angle end={120}, radius={30pt}]
-            -- (0pt,0pt) !
-    }
+    \begin{scope}[
+        shift={\getpoint{5pt>105}+(-1pt,0pt)}
+    ]
+        \path[
+            shading={conic},
+            shading colors={intermediate-b, intermediate-c},
+            shading rotate={90},
+            shading angle delta={30},
+        ]{
+            (0pt,0pt) circle[radius={30pt}]
+        }
+        \stroke{
+            (0pt,0pt) -- (30pt>90)
+                arc[angle start={90}, angle end={120}, radius={30pt}]
+                -- (0pt,0pt) !
+        }
+    \end{scope}
     \stroke[arrow end]{
         (40pt>0)
         arc[angle start={0}, angle end={120}, radius={40pt}]
@@ -225,7 +294,7 @@ Luckily, the \tbcode{l3color} module offers a simple interface for this.
 
 \begin{figure}\centering
 \begin{hawkdraw}[line join={round}]
-    \fill{
+    \fill[control]{
         map[list={
             {0pt,0pt},
             {60pt,0pt},
@@ -243,7 +312,7 @@ Luckily, the \tbcode{l3color} module offers a simple interface for this.
             (#1) circle[radius={1.25pt}]
         }
     }
-    \stroke[dash pattern={2pt}]{
+    \stroke[helper]{
         (0pt,0pt) -- (20pt,5pt)
         (60pt,0pt) -- (40pt,-5pt)
         (60pt,0pt) -- (65pt,15pt)
@@ -287,7 +356,7 @@ complex shadings using a relatively simple description.
         (\getpoint{60pt>40}+\getpoint{15pt>-50})
             point {x}
     }
-    \fill{
+    \fill[control]{
         map[list={
             {0pt,0pt},
             {60pt,0pt},
@@ -298,7 +367,7 @@ complex shadings using a relatively simple description.
             (#1) circle[radius={1.25pt}]
         }
     }
-    \stroke[dash pattern={2pt}]{
+    \stroke[helper]{
         (60pt,0pt) -- (60pt,15pt)
         (60pt>40) -- (x)
     }
@@ -507,7 +576,7 @@ position on the page needed to be taken into account.
 A working implementation to generate conic gradients using the mechanism as 
 described in this contribution can be found in the current version of the 
 \tbcode{hawkdraw} package \cite{hawkdraw}. 
-Using this package, the drawing in Figure~\ref{fig:conic-gradients} can be 
+Using this package, the drawing in figure~\ref{fig:conic-gradients} can be 
 typeset using the following code:
 \begin{verbatim}
 \begin{hawkdraw}
@@ -527,6 +596,32 @@ typeset using the following code:
     }
 \end{hawkdraw}
 \end{verbatim}
+
+Replacing the color list in this code with red, yellow, green, cyan, blue, 
+magenta and again red (to make the start and end colors match) results in a 
+beautiful color wheel as shown in figure~\ref{fig:conic-gradients-colors}.
+
+\begin{figure}\centering
+\begin{hawkdraw}
+    \path[
+        shading={conic},
+        shading colors={red, yellow, green, cyan, blue, magenta, red}
+    ]{
+        (0pt,0pt) circle[radius={30pt}]
+    }
+    \path[
+        shading={conic},
+        shading colors={red, yellow, green, cyan, blue, magenta, red},
+        shading type={stroke},
+        line width={10pt}
+    ]{
+        (80pt,0pt) circle[radius={30pt}]
+    }
+\end{hawkdraw}
+\caption{A conic gradient with multiple colors applied to the fill and to the 
+stroke of a circle.}
+\label{fig:conic-gradients-colors}
+\end{figure}
 
 Once I was sure that my experiments regarding the generation of binary streams 
 for \PDF{} objects was correct, I suggested adding this mechanism to the 
