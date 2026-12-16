@@ -122,7 +122,7 @@ different compilation engines.
         shading={conic},
         shading colors={stop-a, stop-b}
     ]{
-        (0pt,0pt) circle[radius={30pt}]
+        (0pt,0pt) circle[radius={40pt}]
     }
     \path[
         shading={conic},
@@ -130,7 +130,7 @@ different compilation engines.
         shading type={stroke},
         line width={10pt}
     ]{
-        (80pt,0pt) circle[radius={30pt}]
+        (100pt,0pt) circle[radius={40pt}]
     }
 \end{hawkdraw}
 \caption{A conic gradient from black to white applied to the fill and to the 
@@ -254,7 +254,7 @@ to 7 shadings respectively):
         }
     }
 \end{hawkdraw}
-\caption{Constructing a conic gradient using a patch mesh.}
+\caption{Constructing a conic gradient using a mesh.}
 \label{fig:conic-mesh}
 \end{figure}
 
@@ -280,36 +280,36 @@ Luckily, the \tbcode{l3color} module offers a simple interface for this.
     \fill[control]{
         map[list={
             {0pt,0pt},
-            {60pt,0pt},
-            {0pt,35pt},
-            {60pt,35pt},
-            {20pt,5pt},
-            {40pt,-5pt},
-            {65pt,15pt},
-            {55pt,20pt},
-            {40pt,30pt},
-            {20pt,40pt},
-            {-5pt,20pt},
-            {5pt,15pt}
+            {100pt,0pt},
+            {0pt,60pt},
+            {100pt,60pt},
+            {20pt,10pt},
+            {80pt,-10pt},
+            {110pt,20pt},
+            {90pt,40pt},
+            {80pt,50pt},
+            {20pt,70pt},
+            {-10pt,40pt},
+            {10pt,20pt}
         }]{
-            (#1) circle[radius={1.25pt}]
+            (#1) circle[radius={1.5pt}]
         }
     }
     \stroke[helper]{
-        (0pt,0pt) -- (20pt,5pt)
-        (60pt,0pt) -- (40pt,-5pt)
-        (60pt,0pt) -- (65pt,15pt)
-        (60pt,35pt) -- (55pt,20pt)
-        (60pt,35pt) -- (40pt,30pt)
-        (0pt,35pt) -- (20pt,40pt)
-        (0pt,35pt) -- (-5pt,20pt)
-        (0pt,0pt) -- (5pt,15pt)
+        (0pt,0pt) -- (20pt,10pt)
+        (100pt,0pt) -- (80pt,-10pt)
+        (100pt,0pt) -- (110pt,20pt)
+        (100pt,60pt) -- (90pt,40pt)
+        (100pt,60pt) -- (80pt,50pt)
+        (0pt,60pt) -- (20pt,70pt)
+        (0pt,60pt) -- (-10pt,40pt)
+        (0pt,0pt) -- (10pt,20pt)
     }
     \stroke{
-        (0pt,0pt) .. (20pt,5pt) & (40pt,-5pt) .. (60pt,0pt)
-            .. (65pt,15pt) & (55pt,20pt) .. (60pt,35pt)
-            .. (40pt,30pt) & (20pt,40pt) .. (0pt,35pt)
-            .. (-5pt,20pt) & (5pt,15pt) .. (0pt,0pt) !
+        (0pt,0pt) .. (20pt,10pt) & (80pt,-10pt) .. (100pt,0pt)
+            .. (110pt,20pt) & (90pt,40pt) .. (100pt,60pt)
+            .. (80pt,50pt) & (20pt,70pt) .. (0pt,60pt)
+            .. (-10pt,40pt) & (10pt,20pt) .. (0pt,0pt) !
     }
 \end{hawkdraw}
 \caption{Construction of a Coons patch.}
@@ -336,32 +336,31 @@ complex shadings using a relatively simple description.
 \begin{figure}\centering
 \begin{hawkdraw}[line join={round}]
     \path{
-        (\getpoint{60pt>40}+\getpoint{15pt>-50})
+        (\getpoint{100pt>40}+\getpoint{22.5pt>-50})
             point {x}
     }
     \fill[control]{
         map[list={
             {0pt,0pt},
-            {60pt,0pt},
-            {60pt>40},
-            {60pt,15pt},
+            {100pt,0pt},
+            {100pt>40},
+            {100pt,22.5pt},
             {x}
         }]{
-            (#1) circle[radius={1.25pt}]
+            (#1) circle[radius={1.5pt}]
         }
     }
     \stroke[helper]{
-        (60pt,0pt) -- (60pt,15pt)
-        (60pt>40) -- (x)
+        (100pt,0pt) -- (100pt,22.5pt)
+        (100pt>40) -- (x)
     }
     \stroke{
-        (0pt,0pt) -- (60pt,0pt)
-            .. (60pt,15pt) & (x) .. (60pt>40)
+        (0pt,0pt) -- (100pt,0pt)
+            .. (100pt,22.5pt) & (x) .. (100pt>40)
             -- (0pt,0pt) !
     }
 \end{hawkdraw}
-\caption{Construction of a Coons patch with a triangular shape with a curved 
-outer edge.}
+\caption{A Coons patch with a triangular shape and a curved outer edge.}
 \label{fig:coons-triangular-path}
 \end{figure}
 
@@ -455,8 +454,9 @@ one, three or four values each, depending on whether the color space is
 grayscale, \acro{RGB} or \acro{CMYK}). 
 The bytes for the flag, the coordinates and the color components are just 
 concatenated resulting in the said stream. 
-The number of bytes for the flag, for the coordinates and for the color 
-components is defined in the attributes of the \PDF{} objects. 
+
+The numbers of bytes for the flag, for the coordinates and for the color 
+components are defined in the attributes of the \PDF{} objects. 
 A \PDF{} object describing such a shading would look like this (with a more 
 reasonable value for \tbcode{/Length} that actually fits to the length of the 
 stream):
@@ -556,9 +556,9 @@ shading.
 And again, variation in the different engines regarding the values of a 
 position on the page needed to be taken into account.
 
-A working implementation to generate conic gradients using the mechanism as 
-described in this contribution can be found in the current version of the 
-\tbcode{hawkdraw} package \cite{hawkdraw}. 
+An implementation of the described mechanism to generate conic gradient is 
+available in the current version of the \tbcode{hawkdraw} package 
+\cite{hawkdraw}. 
 Using this package, the drawing in figure~\ref{fig:conic-gradients} can be 
 typeset using the following code:
 \begin{verbatim}
@@ -567,7 +567,7 @@ typeset using the following code:
         shading={conic},
         shading colors={black, white}
     ]{
-        (0pt,0pt) circle[radius={30pt}]
+        (0pt,0pt) circle[radius={40pt}]
     }
     \path[
         shading={conic},
@@ -575,7 +575,7 @@ typeset using the following code:
         shading type={stroke},
         line width={10pt}
     ]{
-        (80pt,0pt) circle[radius={30pt}]
+        (100pt,0pt) circle[radius={40pt}]
     }
 \end{hawkdraw}
 \end{verbatim}
@@ -594,7 +594,7 @@ beautiful color wheel as shown in figure~\ref{fig:conic-gradients-colors}.
         shading={conic},
         shading colors={red, yellow, green, cyan, blue, magenta, red}
     ]{
-        (0pt,0pt) circle[radius={30pt}]
+        (0pt,0pt) circle[radius={40pt}]
     }
     \path[
         shading={conic},
@@ -602,7 +602,7 @@ beautiful color wheel as shown in figure~\ref{fig:conic-gradients-colors}.
         shading type={stroke},
         line width={10pt}
     ]{
-        (80pt,0pt) circle[radius={30pt}]
+        (100pt,0pt) circle[radius={40pt}]
     }
 \end{hawkdraw}
 \caption{A conic gradient with multiple colors applied to the fill and to the 
