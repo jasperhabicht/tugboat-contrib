@@ -199,10 +199,11 @@ to 7 shadings respectively):
 
 \begin{figure}\centering
 \begin{hawkdraw}[line join={round}]
+    \def\cradius{30pt}
     \stroke[color stroke={black!25}]{
         map[start={90}, step={30}, end={330}]{
-            (0pt,0pt) -- (30pt>#1)
-                arc[angle start={#1}, angle end={#1+30}, radius={30pt}]
+            (0pt,0pt) -- (\cradius>#1)
+                arc[angle start={#1}, angle end={#1+30}, radius={\cradius}]
                 -- (0pt,0pt) !
         }
     }
@@ -211,12 +212,12 @@ to 7 shadings respectively):
         shading colors={intermediate-a, intermediate-b},
         shading angle delta={90}
     ]{
-        (0pt,0pt) circle[radius={30pt}]
+        (0pt,0pt) circle[radius={\cradius}]
     }
     \stroke{
         map[list={0,30,60}]{
-            (0pt,0pt) -- (30pt>#1)
-                arc[angle start={#1}, angle end={#1+30}, radius={30pt}]
+            (0pt,0pt) -- (\cradius>#1)
+                arc[angle start={#1}, angle end={#1+30}, radius={\cradius}]
                 -- (0pt,0pt) !
         }
     }
@@ -229,21 +230,22 @@ to 7 shadings respectively):
             shading rotate={90},
             shading angle delta={30},
         ]{
-            (0pt,0pt) circle[radius={30pt}]
+            (0pt,0pt) circle[radius={\cradius}]
         }
         \stroke{
-            (0pt,0pt) -- (30pt>90)
-                arc[angle start={90}, angle end={120}, radius={30pt}]
+            (0pt,0pt) -- (\cradius>90)
+                arc[angle start={90}, angle end={120}, radius={\cradius}]
                 -- (0pt,0pt) !
         }
     \end{scope}
     \stroke[arrow end]{
-        (40pt>0)
-        arc[angle start={0}, angle end={120}, radius={40pt}]
+        ({\cradius+10pt}>0)
+        arc[angle start={0}, angle end={120}, radius={\cradius+10pt}]
     }
     \fill{
         map[end={3}]{
-            (40pt>{(120+#1*10)}) circle[radius={0.75pt}]
+            ({\cradius+10pt}>{(120+#1*10)}) 
+                circle[radius={0.75pt}]
         }
     }
 \end{hawkdraw}
