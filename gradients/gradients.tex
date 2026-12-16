@@ -85,7 +85,8 @@
 }
 \end{filecontents}
 
-\title{Using Coons patch meshes to create conic gradients in \PDF{}s \Dash and how to write binary streama in \TeX{}}
+\title{Using Coons patch meshes to create conic gradients in \PDF{}s \Dash and 
+how to write binary streama in \TeX{}}
 
 % repeat info for each author; comment out items that don't apply.
 \author{Jasper Habicht}
@@ -199,7 +200,7 @@ to 7 shadings respectively):
 
 \begin{figure}\centering
 \begin{hawkdraw}[line join={round}]
-    \def\cradius{30pt}
+    \def\cradius{50pt}
     \stroke[color stroke={black!25}]{
         map[start={90}, step={30}, end={330}]{
             (0pt,0pt) -- (\cradius>#1)
@@ -576,7 +577,9 @@ typeset using the following code:
 \end{verbatim}
 
 \iffalse
-% I think the controbution is fine without color, but if you wanr, you can uncomment these lines to add a very colorful touch
+% I think the controbution is fine without color, but if you wanr, you can 
+% uncomment these lines to add a very colorful touch
+
 Replacing the color list in this code with red, yellow, green, cyan, blue, 
 magenta and again red (to make the start and end colors match) results in a 
 beautiful color wheel as shown in figure~\ref{fig:conic-gradients-colors}.
