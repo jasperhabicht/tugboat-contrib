@@ -19,7 +19,7 @@
 
 \usepackage{hawkdraw}
 
-% if you don't want color in the paper, please use these default settings:
+% aome settings to make it essier to change colors etc. if needed
 \hawkdrawsetcolor{stop-a}{named}{black}
 \hawkdrawsetcolor{stop-b}{named}{white}
 \hawkdrawsetcolor{intermediate-a}{named}{black!60}
@@ -37,30 +37,6 @@
     }
 }
 % ===
-
-\iffalse
-% if you want color in the paper, I suggest using the following overwrites,
-% but in the code example on the last page, the colors should then be changed
-% to `blue, red`.
-\hawkdrawsetcolor{stop-a}{named}{blue}
-\hawkdrawsetcolor{stop-b}{named}{red}
-\hawkdrawsetcolor{intermediate-a}{named}{stop-a}
-\hawkdrawsetcolor{intermediate-b}{named}{stop-a!40!stop-b}
-\hawkdrawsetcolor{intermediate-c}{named}{stop-a!20!stop-b}
-
-\hawkdrawset{
-    style set={
-        helper={
-            dash pattern={},
-            color stroke={stop-b!50}
-        },
-        control={
-            color fill={stop-a}
-        }
-    }
-}
-% ===
-\fi
 
 \begin{filecontents}{gradients.bib}
 @ctan{hawkdraw,
@@ -109,7 +85,7 @@
 }
 \end{filecontents}
 
-\title{Using Coons patch meshes to create conic gradients in \PDF{}s}
+\title{Using Coons patch meshes to create conic gradients in \PDF{}s \Dash and how to write binary streama in \TeX{}}
 
 % repeat info for each author; comment out items that don't apply.
 \author{Jasper Habicht}
@@ -597,6 +573,8 @@ typeset using the following code:
 \end{hawkdraw}
 \end{verbatim}
 
+\iffalse
+% I think the controbution is fine without color, but if you wanr, you can uncomment these lines to add a very colorful touch
 Replacing the color list in this code with red, yellow, green, cyan, blue, 
 magenta and again red (to make the start and end colors match) results in a 
 beautiful color wheel as shown in figure~\ref{fig:conic-gradients-colors}.
@@ -622,6 +600,7 @@ beautiful color wheel as shown in figure~\ref{fig:conic-gradients-colors}.
 stroke of a circle.}
 \label{fig:conic-gradients-colors}
 \end{figure}
+\fi
 
 Once I was sure that my experiments regarding the generation of binary streams 
 for \PDF{} objects was correct, I suggested adding this mechanism to the 
