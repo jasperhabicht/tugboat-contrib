@@ -161,8 +161,8 @@ It was in this context that I wanted to implement a function to generate conic
 gradients, preferably, of course, using \LaTeX3 commands.
 
 I first looked around for existing solutions. 
-\PGF{} allows to draw linear and radial gradients as well as a small 
-set of specialized shadings such as color wheels. 
+\PGF{} allows drawing linear and radial gradients as well as a small set of 
+specialized shadings such as color wheels. 
 It does not, however, allow to easily create conic gradients. 
 Although \PGF{} does not support applying patterns or shadings to strokes, the 
 package has provided valuable insights into creating linear and radial 
@@ -258,12 +258,18 @@ to 7 shadings respectively):
 \label{fig:conic-mesh}
 \end{figure}
 
-In general, a mesh is a type of tiling that consists of geometric shapes 
-filling a larger area. 
-The tiles that make up a mesh are called patches and they can have different 
-shapes. 
+In terms of computer-aided design (CAD), a mesh is a collection of 
+interconnected geometric elements, such as surface patches or polygons, used to
+represent complex surfaces or solids. 
+A patch is a continuous geometric surface defined by mathematical functions and 
+boundary curves.
+When applied to shadings, meshes and patches or polygons are used to define 
+color gradients across two-dimensional areas by smoothly interpolating colors. 
+The colors are interpolated across the surface of the patches or polygons based 
+on the color values specified at the relevant corners or vertices.
+
 I had the idea that we can create a conic gradient using a mesh by arranging 
-multiple triangular shaped patches like pieces of a pie forming a circle (or a 
+multiple triangular-shaped patches like pieces of a pie forming a circle (or a 
 part thereof). 
 Assigning the relevant colors to the corners of the patches, we should end up 
 with a smooth conic gradient. 
@@ -316,12 +322,13 @@ Luckily, the \tbcode{l3color} module offers a simple interface for this.
 \label{fig:coons-patch}
 \end{figure}
 
-Using a mesh with triangle patches, we would not be able to add a curve to the 
-outer edge in order to generate a circular result. 
+Using a mesh consisting of triangles, we would not be able to add a curve to 
+the outer edge in order to generate a circular result. 
 But we can do this using Coons patches which we define so that they become 
 triangular. 
-Coons patches are essentially rectangles whose four edges are described as 
-cubic Bézier curves. 
+Coons patches, named after their inventor Steven Anson Coons (1912--1979), are 
+essentially rectangles whose four edges are described as curves, in this 
+specific case with cubic Bézier curves. 
 A cubic Bézier curve is a path that is described by four points, two of which 
 are control points that describe the curviness of the path and the other two 
 describe where the path starts and ends. 
@@ -433,7 +440,7 @@ would look like this:
 endobj
 \end{verbatim}
 
-Such a \PDF{} object without a stream is easy to construct with \LaTeX3 and 
+Such a \PDF{} object without a stream is easy to construct with \LaTeX3, and 
 even objects whose stream contains \PS{} definitions or other code can easily 
 be constructed using \LaTeX3 functions for the most widely used compilation 
 engines. 
@@ -485,7 +492,7 @@ Then follow four times 24 bits to describe the colors at the four corners of
 the patch (three times eight bits for each color expressed in \acro{RGB}). 
 Then, the relevant bytes for the next patch follow. 
 We can make use of the functionality provided by the \tbcode{l3color} module to 
-retrieve a suitable representations of the colors.
+retrieve a suitable representation of the colors.
 
 If the flag is not zero (meaning that the patch is attached to the previous 
 one), the following bytes omit the data describing the edges and colors already 
@@ -531,13 +538,13 @@ page~22 of \cite{luatex-manual}).
 Eventually, I used three different approaches all of which convert the relevant 
 integers to the required stream format:
 \begin{itemize}
-\item For \XeLaTeX{} (i.\,e.\ \DVIPDFMx{}), it is sufficient to cpnvert the
+\item For \XeLaTeX{} (i.\,e.\ \DVIPDFMx{}), it is sufficient to convert the
     integers to the relevant hex-encoding via the command \cs{int\_format:nn} 
     with \tbcode{0>2X} as format specification.
 \item For \pdfLaTeX{}, it is possible to directly generate the binary stream 
     making use of the command \cs{char\_generate:nn} to create the bytes.
 \item For \LuaLaTeX{}, using \cs{char\_generate:nn} it is possible to apply the 
-    above mentioned trick using the Lua expression 
+    above-mentioned trick using the Lua expression 
     \texttt{token\_new(0x110000 + scan\_int(), 12)} to generate the binary 
     stream (in the expression, \tbcode{scan\_int()} represents the integer 
     input).
@@ -580,39 +587,8 @@ typeset using the following code:
 \end{hawkdraw}
 \end{verbatim}
 
-\iffalse
-% I think the controbution is fine without color, but if you wanr, you can 
-% uncomment these lines to add a very colorful touch
-
-Replacing the color list in this code with red, yellow, green, cyan, blue, 
-magenta and again red (to make the start and end colors match) results in a 
-beautiful color wheel as shown in figure~\ref{fig:conic-gradients-colors}.
-
-\begin{figure}\centering
-\begin{hawkdraw}
-    \path[
-        shading={conic},
-        shading colors={red, yellow, green, cyan, blue, magenta, red}
-    ]{
-        (0pt,0pt) circle[radius={40pt}]
-    }
-    \path[
-        shading={conic},
-        shading colors={red, yellow, green, cyan, blue, magenta, red},
-        shading type={stroke},
-        line width={10pt}
-    ]{
-        (100pt,0pt) circle[radius={40pt}]
-    }
-\end{hawkdraw}
-\caption{A conic gradient with multiple colors applied to the fill and to the 
-stroke of a circle.}
-\label{fig:conic-gradients-colors}
-\end{figure}
-\fi
-
 Once I was sure that my experiments regarding the generation of binary streams 
-for \PDF{} objects was correct, I suggested adding this mechanism to the 
+for \PDF{} objects were correct, I suggested adding this mechanism to the 
 \LaTeX3 kernel. 
 My proposal was to add to the existing command \cs{pdf\_object\_write:nnn} the 
 functionality to write \PDF{} objects with binary streams, using the new type 
@@ -628,11 +604,11 @@ I would like to express my thanks to all those people who helped me investigate
 the related subjects. 
 I am especially grateful to Joseph Wright who maintains the \tbcode{l3draw} 
 module and helped me improve my contribution to the \LaTeX3 kernel. 
-I also would like to thank Max Chernoff who came up with a working solution for 
+I would also like to thank Max Chernoff who came up with a working solution for 
 generating a binary stream with \LuaLaTeX{}.
 
 \bibliographystyle{tugboat}
-\bibliography{gradients}  
+\bibliography{gradients}
 
 \makesignature
 
