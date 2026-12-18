@@ -529,11 +529,11 @@ and \LuaTeX{} internally store all character tokens as Unicode code points.
 This is a problem here, because there is no sensible way to express certain 
 byte combinations such as \tbcode{0x80 0x80} or \tbcode{0xFF 0x00} which are 
 invalid in \acro{UTF}-8. The fact that we can use a hex-encoding for 
-\DVIPDFMx{} lets us circumvent this problem for \XeLaTeX{}. For \LuaLaTeX{} 
-however we need to make use of the fact that the first 255 characters after 
-\tbcode{U+10FFFF} (the maximum Unicode code point) are mapped to the 8-bit 
-characters \tbcode{0x00} to \tbcode{0xFF} in the output (as documented on 
-page~22 of \cite{luatex-manual}).
+\DVIPDFMx{} lets us circumvent this problem for \XeLaTeX{}. 
+For \LuaLaTeX{} however we need to make use of the fact that the first 255 
+characters after \tbcode{U+10FFFF} (the maximum Unicode code point) are mapped 
+to the 8-bit characters \tbcode{0x00} to \tbcode{0xFF} in the output (as 
+documented on page~22 of \cite{luatex-manual}).
 
 Eventually, I used three different approaches all of which convert the relevant 
 integers to the required stream format:
